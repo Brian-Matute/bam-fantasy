@@ -593,6 +593,8 @@ table tr.cut-final td { border-bottom: 2px solid color-mix(in srgb, var(--c, var
 .tk-meta { grid-column: 2; font-family: var(--f-display); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .tk-faces { grid-column: 1; grid-row: 1 / span 2; display: flex; align-items: center; gap: 6px; }
 .tk-faces .av:last-child { opacity: .55; filter: grayscale(.6); }
+.tk-faces.clinch .av:last-child { opacity: 1; filter: none; }
+.tk-faces.clinch .av + .av { margin-left: -14px; }
 .tk-vs { font-family: var(--f-display); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .tk-text { grid-column: 2; margin: 4px 0 0; font-size: clamp(17px, 2.4vw, 22px); line-height: 1.3; }
 .tk-text b { color: var(--c); font-weight: 700; }
@@ -1202,9 +1204,9 @@ function homeView() {
   const news = weekHeadlines();
   const ticker = news.length ? `<section class="ticker" aria-label="This week's headlines" style="--c:${news[0].lg.color}">
       <div class="tk-head"><span class="live-dot">Headlines</span><span class="muted">${[...new Set(news.map(h => "Week " + h.wk))].join(" · ")}</span></div>
-      <div class="tk-stage">${news.map((h, i) => `<a class="tk-item${i ? "" : " on"}" style="--c:${h.lg.color}" ${go(`${h.lg.id}/${h.s.year}/week-${h.wk}/${h.win}`)}>
-        <span class="tk-meta"><span class="lgtag" style="--c:${h.lg.color}">${esc(h.lg.short)}</span> Week ${h.wk}${h.goty ? ` <span class="badge-s gold">${trophy("ico", "gold")}Game of the Year</span>` : ""}</span>
-        <span class="tk-faces">${av(h.win, "lg")}<span class="tk-vs">def.</span>${av(h.lose, "lg")}</span>
+      <div class="tk-stage">${news.map((h, i) => `<a class="tk-item${i ? "" : " on"}" style="--c:${h.lg.color}" ${go(h.clinch ? `${h.lg.id}/${h.s.year}` : `${h.lg.id}/${h.s.year}/week-${h.wk}/${h.win}`)}>
+        <span class="tk-meta"><span class="lgtag" style="--c:${h.lg.color}">${esc(h.lg.short)}</span> ${h.clinch ? `<span class="badge-s gold">Clinched</span>` : `Week ${h.wk}`}${h.goty ? ` <span class="badge-s gold">${trophy("ico", "gold")}Game of the Year</span>` : ""}</span>
+        <span class="tk-faces${h.clinch ? " clinch" : ""}">${h.clinch ? h.clinch.map(id => av(id, "lg")).join("") : `${av(h.win, "lg")}<span class="tk-vs">def.</span>${av(h.lose, "lg")}`}</span>
         <p class="tk-text">${h.text}</p></a>`).join("")}</div>
       <div class="tk-dots">${news.map((h, i) => `<button type="button" data-tk="${i}" aria-label="Headline ${i + 1}" aria-pressed="${!i}" style="--c:${h.lg.color}"></button>`).join("")}</div>
     </section>` : "";
@@ -1424,6 +1426,15 @@ function weekHeadlines() {
       return { lg, s, wk, win, lose, goty, imp: goty ? 1000 : imp + bonus, text: `${W} ${verb} ${Lo} ${score}${tail.startsWith(",") ? "" : " "}${tail}.` };
     });
     perLeague.push(...items);
+    // Who's clinched, Sleeper-style: locked in on wins alone, even losing out and losing every tiebreaker.
+    const odds = playoffOdds(lg, s);
+    const inn = odds ? odds.rows.filter(r => r.poIn).map(r => r.id) : [], byes = odds ? odds.rows.filter(r => r.byIn).map(r => r.id) : [];
+    if (inn.length) {
+      const names = ids => ids.map(id => `<b>${esc(teamName(s, id))}</b>`).join(ids.length > 2 ? ", " : " and ").replace(/, ([^,]*)$/, ", and $1");
+      const text = `${names(inn)} ${inn.length === 1 ? "has" : "have"} clinched ${inn.length === 1 ? "a playoff spot" : "playoff spots"}`
+        + (byes.length ? `, and ${names(byes)} ${byes.length === 1 ? "has" : "have"} locked up a first-round bye.` : ".");
+      perLeague.push({ lg, s, wk, clinch: inn, imp: 150, text });
+    }
   }
   // Biggest story first, across every league.
   return perLeague.sort((a, b) => b.imp - a.imp);
