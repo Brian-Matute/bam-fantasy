@@ -343,7 +343,7 @@ footer .wrap { padding-block: 22px; display: flex; flex-wrap: wrap; gap: 8px 20p
 .bk-team { display: grid; grid-template-columns: 18px 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; }
 .bk-team + .bk-team { border-top: 1px solid var(--line); }
 .bk-team .av { width: 28px; height: 28px; font-size: 11px; }
-.bk-team .av.tbd, .bk-crown .av.tbd { background: var(--surface-2); color: var(--muted); border-style: dashed; }
+.bk-team .av.tbd, .bk-crown .av.tbd, .mu .av.tbd { background: var(--surface-2); color: var(--muted); border-style: dashed; }
 .bk-team .seed { font-family: var(--f-num); font-size: 12px; color: var(--muted); text-align: center; }
 .bk-team .nm { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-team.tbd .nm { color: var(--muted); font-weight: 400; font-style: italic; }
@@ -1259,21 +1259,26 @@ function homeView() {
 }
 
 /* ---------- seeding and playoff odds ----------
-   Every league seeds the same way: best record first. Teams tied on record are ordered by their
-   head-to-head record in games among just those teams; any still level are split again the same way.
-   A group head-to-head can't separate (a 1-1 split, a circle where everyone beat someone, or teams
-   that never met) is ordered by points for. */
+   Every league seeds the same way: best record first. Teams tied on record are compared two at a time:
+   whoever won more of their games against each other is ahead, and a 1-1 split (or teams that never met)
+   goes to points for. If those pairings make a rock-paper-scissors circle (A over B, B over C, C over A),
+   everyone in the circle is ordered by points for instead. Teams outside a circle keep their head-to-head
+   place, so a team that beat everyone in the tie is still first. */
 function seedOrder(keys, wins, pf, vs) {
   const split = group => {
-    if (group.length < 2) return group;
-    const score = new Map(group.map(a => {
-      let w = 0, n = 0;
-      for (const b of group) if (b !== a) { const [x, m] = vs(a, b); w += x; n += m; }
-      return [a, n ? w / n : .5];
-    }));
-    const levels = [...new Set(score.values())].sort((x, y) => y - x);
-    if (levels.length === 1) return group.slice().sort((a, b) => pf(b) - pf(a));
-    return levels.flatMap(v => split(group.filter(a => score.get(a) === v)));
+    const n = group.length;
+    if (n < 2) return group;
+    const beats = (a, b) => {
+      const [x, m] = vs(a, b);
+      if (m && x * 2 !== m) return x * 2 > m;
+      return pf(a) !== pf(b) ? pf(a) > pf(b) : String(a) < String(b);
+    };
+    // reach[i][j]: i is ahead of j directly or through a chain. Teams that reach each other are in a circle.
+    const reach = group.map(a => group.map(b => a !== b && beats(a, b)));
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) if (reach[i][k]) for (let j = 0; j < n; j++) if (reach[k][j]) reach[i][j] = true;
+    // Everyone in one circle is ahead of the same set of teams, so that count orders the circles; inside one, points.
+    const ahead = reach.map(r => r.filter(Boolean).length);
+    return group.map((a, i) => ({ a, k: ahead[i] })).sort((x, y) => y.k - x.k || pf(y.a) - pf(x.a)).map(x => x.a);
   };
   return [...new Set(keys.map(wins))].sort((x, y) => y - x).flatMap(v => split(keys.filter(k => wins(k) === v)));
 }
@@ -1571,7 +1576,7 @@ function seasonHighs(s) {
     if (top) season = { id: top.id, pts: top.pf };
   }
   // Only a season with every week entered (not just its playoff games) can say which week was highest.
-  if (!week && s.games.some(g => g.week === 1)) for (const g of s.games) for (const [id, p] of [[g.home, g.homeScore], [g.away, g.awayScore]])
+  if (!week && s.games.some(g => g.week === 1) && s.games.filter(g => g.week === 1).every(g => g.home && g.away)) for (const g of s.games) for (const [id, p] of [[g.home, g.homeScore], [g.away, g.awayScore]])
     if (id && p != null && (!week || p > week.pts)) week = { id, pts: p, week: g.week };
   if (!player) for (const [k, rows] of Object.entries(s.lineups)) for (const x of rows)
     if (x.pts != null && (!player || x.pts > player.pts)) player = { player: `${x.player}${x.pos ? ` (${x.pos}${x.nfl ? " " + x.nfl : ""})` : ""}`, pts: x.pts, week: +k.split("|")[0], id: k.split("|")[1], bench: isBench(x.slot) };
@@ -1754,12 +1759,13 @@ function weeksView(lg, s, focus) {
     return `<details class="wk" ${stagger(i, 25)}${fw ? " open" : ""}><summary><span class="wn">Week ${w}</span>${round ? `<span class="round">${esc(round)}</span>` : ""}
       <span class="meta">${games.some(g => isGoty(s, g)) ? `<span class="badge-s gold">Game of the Year</span> ` : ""}${games.length ? `${games.length} matchup${games.length === 1 ? "" : "s"}` : "No results yet"}</span><span class="chev"></span></summary>
       <div class="wk-body">${games.length ? games.map(g => {
-        const win = winnerOf(g);
-        const side = (id, sc, r) => `<span class="side ${r ? "r" : ""} ${win ? (win === id ? "won" : "lost") : ""}">${av(id)}<span class="nm">${esc(teamName(s, id))}</span><span class="sc">${pts(sc)}</span></span>`;
+        // Old seasons can have a game from one team's records with the opponent not known (Team 2 left blank).
+        const decided = g.homeScore != null && g.awayScore != null && g.homeScore !== g.awayScore, homeWon = g.homeScore > g.awayScore;
+        const side = (id, sc, r) => `<span class="side ${r ? "r" : ""} ${decided ? (homeWon === !r ? "won" : "lost") : ""}">${id ? av(id) : `<span class="av tbd" aria-hidden="true">?</span>`}<span class="nm">${id ? esc(teamName(s, id)) : `<span class="muted">Unknown opponent</span>`}</span><span class="sc">${pts(sc)}</span></span>`;
         const hit = fw && focus.id && (onTeam(s, g.home, focus.id) || onTeam(s, g.away, focus.id));
         const goty = isGoty(s, g);
         return `<details class="mu${hit ? " focus" : ""}${goty ? " goty" : ""}"${hit ? ' id="focus-mu" open' : ""}><summary>${side(g.home, g.homeScore)}<span class="vs">${goty ? "Game of the Year" : g.round && !/regular/i.test(g.round) ? esc(g.round) : "VS"}</span>${side(g.away, g.awayScore, true)}<span class="chev"></span></summary>
-          <div class="lineups">${lineupTable(s.lineups[w + "|" + g.home], teamName(s, g.home))}${lineupTable(s.lineups[w + "|" + g.away], teamName(s, g.away))}</div></details>`;
+          <div class="lineups">${lineupTable(s.lineups[w + "|" + g.home], teamName(s, g.home))}${g.away ? lineupTable(s.lineups[w + "|" + g.away], teamName(s, g.away)) : ""}</div></details>`;
       }).join("") : `<p class="muted" style="font-size:14px;margin:4px">Week ${w} matchups haven't been added yet.</p>`}</div></details>`;
   }).join("")}</div>
   <p class="muted" style="font-size:13px">Open a week to see its matchups, then open a matchup to see both lineups, starters and bench.</p>`;
