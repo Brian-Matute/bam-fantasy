@@ -1356,6 +1356,26 @@ function playoffOdds(lg, s) {
   const cur = i => W0[i], best = i => W0[i] + rem[i];
   const clinch = (i, places) => keys.filter(j => j !== i && best(j) >= cur(i)).length < places;
   const gone = (i, places) => keys.filter(j => j !== i && cur(j) > best(i)).length >= places;
+  // With 10 or fewer games left, every win/loss combination is also tried with the tiebreakers above, with points
+  // falling as badly (or as well) as they can for each team. Clinched means in under every one of them.
+  let ex = null;
+  if (sched.length && sched.length <= 10) {
+    ex = { po: keys.map(() => true), by: keys.map(() => !!byes), poOut: keys.map(() => true), byOut: keys.map(() => true) };
+    const r2 = mulberry(n * 977), BIG = 1e5, P = new Float64Array(n), vsx = (a, b) => [HW[a * n + b], HG[a * n + b]];
+    for (let mask = 0; mask < 1 << sched.length; mask++) {
+      W.set(W0); HW.set(HW0); HG.set(HG0);
+      sched.forEach(([a, b], k) => { const w = mask >> k & 1 ? a : b; W[w]++; HW[w * n + (w === a ? b : a)]++; HG[a * n + b]++; HG[b * n + a]++; });
+      for (const i of keys) for (const up of [false, true]) {
+        if (up ? !ex.poOut[i] && !ex.byOut[i] : !ex.po[i] && !ex.by[i]) continue;
+        for (let v = 0; v < 6; v++) {
+          for (const j of keys) P[j] = PF0[j] + (j === i ? (up ? BIG : 0) : (up ? BIG / 2 : BIG) * (v ? r2() : 1));
+          const place = seedOrder(keys, j => W[j], j => P[j], vsx).indexOf(i);
+          if (up) { if (place < spots) ex.poOut[i] = false; if (place < byes) ex.byOut[i] = false; }
+          else { if (place >= spots) ex.po[i] = false; if (place >= byes) ex.by[i] = false; }
+        }
+      }
+    }
+  }
   const rows = now.order.map((id, place) => {
     const i = ix[id], r = now.rec[id];
     const likely = seedCount[i].indexOf(Math.max(...seedCount[i])) + 1;
@@ -1363,8 +1383,8 @@ function playoffOdds(lg, s) {
       id, w: r.w, l: r.l, t: r.t, pf: r.pf, seed: place + 1, likely,
       projW: wins[i] / sims, games: r.w + r.l + r.t + rem[i],
       po: made[i] / sims * 100, by: bye[i] / sims * 100,
-      poIn: clinch(i, spots) || made[i] === sims && !sched.length, poOut: gone(i, spots) || !made[i] && !sched.length,
-      byIn: byes && (clinch(i, byes) || bye[i] === sims && !sched.length), byOut: !byes || gone(i, byes) || !bye[i] && !sched.length
+      poIn: clinch(i, spots) || !!ex?.po[i] || made[i] === sims && !sched.length, poOut: gone(i, spots) || !!ex?.poOut[i] || !made[i] && !sched.length,
+      byIn: byes && (clinch(i, byes) || !!ex?.by[i] || bye[i] === sims && !sched.length), byOut: !byes || gone(i, byes) || !!ex?.byOut[i] || !bye[i] && !sched.length
     };
   });
   return (s._odds = { rows, spots, byes, left: sched.length, weeksLeft: new Set(left.map(g => g.week)).size, through: Math.max(...played.map(g => g.week)) });
