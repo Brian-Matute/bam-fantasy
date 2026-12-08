@@ -467,6 +467,8 @@ footer .wrap { padding-block: 22px; display: flex; flex-wrap: wrap; gap: 8px 20p
 .sec-title::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--c, var(--neon)); box-shadow: 0 0 12px var(--c, var(--neon)); transform: rotate(45deg); animation: pulse 2.4s ease-in-out infinite; }
 .tablewrap { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(10, 23, 51, .78); }
 .tablewrap table { min-width: 640px; }
+/* Tables scroll sideways on phones, so names show in full instead of being cut to "F…". */
+.tablewrap .mgr span { overflow: visible; text-overflow: clip; flex: none; }
 .tablewrap tbody tr { animation: rise .45s both; }
 .badge-s { display: inline-block; font-family: var(--f-display); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
 .badge-s.gold { color: #1a1200; background: linear-gradient(90deg, #E0A93A, #FFE7A3, #E0A93A); background-size: 200% 100%; animation: gold-sheen 3s linear infinite; }
