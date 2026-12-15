@@ -604,6 +604,55 @@ table tr.cut-final td { border-bottom: 2px solid color-mix(in srgb, var(--c, var
 /* Plain dots: the current one is just brighter, nothing grows or slides. */
 .tk-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--c); opacity: .3; cursor: pointer; }
 .tk-dots button[aria-pressed="true"] { opacity: 1; }
+/* Hub playoff tracker: one panel per league, the bracket top to bottom, the teams that missed at the foot. */
+.ptrack { margin: 0 0 34px; }
+.pt-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-family: var(--f-display); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.pt-lg { --c: var(--neon); position: relative; display: grid; align-content: start; gap: 14px; padding: 18px 16px 16px; border-radius: 18px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line)); background: radial-gradient(420px 160px at 50% -40px, color-mix(in srgb, var(--c) 22%, transparent), transparent 75%), linear-gradient(180deg, rgba(10, 23, 51, .95), rgba(5, 13, 31, .95)); box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .04); animation: rise .5s both; }
+.pt-lg:nth-child(2) { animation-delay: .08s; } .pt-lg:nth-child(3) { animation-delay: .16s; }
+.pt-lg::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, transparent, var(--c), transparent); background-size: 200% 100%; animation: flow 3s linear infinite; }
+.pt-top { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; color: var(--ink); text-decoration: none; }
+.pt-ico { grid-row: 1 / span 2; width: 40px; height: 40px; display: grid; place-items: center; color: var(--c); }
+.pt-ico svg { width: 36px; height: 36px; }
+.pt-name { font-family: var(--f-display); font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; }
+.pt-top:hover .pt-name { color: var(--c); }
+.pt-stage { font-family: var(--f-display); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--c); }
+.pt-round, .pt-out { display: grid; gap: 8px; }
+.pt-rh { display: flex; justify-content: space-between; gap: 10px; font-family: var(--f-display); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.pt-round.now .pt-rh span:first-child { color: var(--c); display: inline-flex; align-items: center; gap: 6px; }
+.pt-round.now .pt-rh span:first-child::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); animation: pulse 1.4s ease-in-out infinite; }
+.pt-round:not(.now):not(:has(.done)) .pt-match:not(.set) { opacity: .6; }
+.pt-byes { display: grid; gap: 6px; }
+.pt-bye, .pt-team { display: grid; grid-template-columns: 18px 28px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+.pt-bye { padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255, 209, 102, .4); background: linear-gradient(90deg, rgba(255, 209, 102, .12), transparent 70%); }
+.pt-bye .tag { font-family: var(--f-display); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); border: 1px solid rgba(255, 209, 102, .5); border-radius: 6px; padding: 1px 6px; text-shadow: 0 0 8px rgba(255, 209, 102, .5); }
+.pt-bye.lose, .pt-team.lose { opacity: .45; }
+.pt-bye .av, .pt-team .av { width: 28px; height: 28px; font-size: 11px; }
+.pt-team .av.tbd, .pt-out .av.tbd { background: var(--surface-2); color: var(--muted); border-style: dashed; }
+.pt-seed { font-family: var(--f-num); font-size: 12px; color: var(--c); text-align: center; font-weight: 700; }
+.pt-bye .nm, .pt-team .nm { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-rec { font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.pt-team .sc { font-size: 14px; color: var(--muted); min-width: 0; }
+.pt-match { position: relative; display: grid; gap: 2px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(3, 9, 22, .6); }
+.pt-match.set { border-color: color-mix(in srgb, var(--c) 40%, var(--line)); }
+.pt-match.done { border-color: color-mix(in srgb, var(--c) 55%, var(--line)); }
+.pt-vs { justify-self: center; font-family: var(--f-display); font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); line-height: 1; }
+.pt-team { padding: 3px 0; }
+.pt-team.tbd .nm { color: var(--muted); font-weight: 400; font-style: italic; }
+.pt-team.win .nm { color: var(--c); }
+.pt-team.win .sc { color: var(--neon); }
+.pt-champ { display: grid; justify-items: center; gap: 6px; padding: 12px; border-radius: 14px; text-align: center; border: 1px solid rgba(255, 209, 102, .5); background: radial-gradient(circle at 50% 20%, rgba(255, 209, 102, .2), transparent 70%), #030916; }
+.pt-champ .pt-tro { width: 40px; height: 40px; }
+.pt-champ .nm { font-family: var(--f-display); font-weight: 700; font-size: 18px; text-transform: uppercase; color: var(--gold); }
+.pt-out { margin-top: 2px; padding-top: 12px; border-top: 1px dashed var(--line-hi); }
+.pt-out ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.pt-out li { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); }
+.pt-out li .av { width: 20px; height: 20px; font-size: 8px; border-width: 1px; filter: grayscale(.7); opacity: .75; }
+.pt-out li .nm { color: var(--ice); font-weight: 600; }
+.pt-out .pt-rec { font-size: 11.5px; }
+.pt-slot { font-size: 11.5px; color: var(--muted); }
+.pt-note { margin: 2px 0 0; font-size: 11px; color: var(--muted); font-style: italic; }
+@media (prefers-reduced-motion: reduce) { .pt-lg, .pt-lg::before, .pt-round.now .pt-rh span:first-child::before { animation: none !important; } }
 .mu.focus { scroll-margin-top: 96px; }
 .mu.goty > summary { border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .55); background: radial-gradient(320px 90px at 50% 0%, rgba(255, 209, 102, .14), transparent 70%); }
 .mu.goty .vs { color: var(--gold); text-shadow: 0 0 12px rgba(255, 209, 102, .5); white-space: nowrap; }
@@ -830,7 +879,7 @@ function build(t) {
     const s = season(r.league, r.year), id = who(r.manager, s); if (!s || !id) continue;
     // A roster row with no wins, losses or ties yet means "played this season, record not added yet".
     const hasRec = [r.wins, r.losses, r.ties].some(v => v !== "" && v != null);
-    s.standings.push({ id, hasRec, team: r.teamname || "", w: int0(r.wins), l: int0(r.losses), t: int0(r.ties), pf: numOrNull(r.pointsfor), pa: numOrNull(r.pointsagainst), rank: numOrNull(r.rank), finish: numOrNull(r.finish), seed: numOrNull(r.seed), madePlayoffs: yesNo(r.madeplayoffs), playoffWins: numOrNull(r.playoffwins) });
+    s.standings.push({ id, hasRec, team: r.teamname || "", w: int0(r.wins), l: int0(r.losses), t: int0(r.ties), pf: numOrNull(r.pointsfor), pa: numOrNull(r.pointsagainst), rank: numOrNull(r.rank), finish: numOrNull(r.finish), seed: numOrNull(r.seed), madePlayoffs: yesNo(r.madeplayoffs), playoffWins: numOrNull(r.playoffwins), maxPts: numOrNull(r.maxpoints) });
   }
   for (const r of t.Games) {
     const s = season(r.league, r.year), wk = int0(r.week); if (!s || !wk) continue;
@@ -1207,7 +1256,7 @@ function homeView() {
   const ticker = news.length ? `<section class="ticker" aria-label="This week's headlines" style="--c:${news[0].lg.color}">
       <div class="tk-head"><span class="live-dot">Headlines</span><span class="muted">${[...new Set(news.map(h => "Week " + h.wk))].join(" · ")}</span></div>
       <div class="tk-stage">${news.map((h, i) => `<a class="tk-item${i ? "" : " on"}" style="--c:${h.lg.color}" ${go(h.clinch ? `${h.lg.id}/${h.s.year}` : `${h.lg.id}/${h.s.year}/week-${h.wk}/${h.win}`)}>
-        <span class="tk-meta"><span class="lgtag" style="--c:${h.lg.color}">${esc(h.lg.short)}</span> ${h.clinch ? `<span class="badge-s gold">${h.field ? "Playoff field set" : "Clinched"}</span>` : `Week ${h.wk}`}${h.goty ? ` <span class="badge-s gold">${trophy("ico", "gold")}Game of the Year</span>` : ""}</span>
+        <span class="tk-meta"><span class="lgtag" style="--c:${h.lg.color}">${esc(h.lg.short)}</span> ${h.clinch ? `<span class="badge-s gold">Clinched</span>` : `Week ${h.wk}`}${h.goty ? ` <span class="badge-s gold">${trophy("ico", "gold")}Game of the Year</span>` : ""}</span>
         <span class="tk-faces${h.clinch ? " clinch" : ""}">${h.clinch ? h.clinch.map(id => av(id, "lg")).join("") : `${av(h.win, "lg")}<span class="tk-vs">def.</span>${av(h.lose, "lg")}`}</span>
         <p class="tk-text">${h.text}</p></a>`).join("")}</div>
       <div class="tk-dots">${news.map((h, i) => `<button type="button" data-tk="${i}" aria-label="Headline ${i + 1}" aria-pressed="${!i}" style="--c:${h.lg.color}"></button>`).join("")}</div>
@@ -1227,6 +1276,7 @@ function homeView() {
   </section>
   <div class="wrap view">
     ${ticker}
+    ${playoffTracker()}
     <div class="portals">
       ${D.leagues.map((lg, i) => {
         const cur = latestSeason(lg), lc = lastChamp(lg);
@@ -1454,19 +1504,81 @@ function weekHeadlines() {
       return { lg, s, wk, win, lose, goty, imp: goty ? 1000 : imp + bonus, text: `${W} ${verb} ${Lo} ${score}${tail.startsWith(",") ? "" : " "}${tail}.` };
     });
     perLeague.push(...items);
-    // Who's clinched (with the tiebreakers, like Sleeper shows it), or once the regular season is over, the playoff field in seed order.
+    // Who's clinched (with the tiebreakers, like Sleeper shows it). Once the regular season is over, the
+    // playoff tracker below the headlines shows the field instead.
     const inn = odds ? odds.rows.filter(r => r.poIn).map(r => r.id) : [], byes = odds ? odds.rows.filter(r => r.byIn).map(r => r.id) : [];
-    if (inn.length) {
+    if (inn.length && !over) {
       const names = ids => ids.map(id => `<b>${esc(teamName(s, id))}</b>`).join(ids.length > 2 ? ", " : " and ").replace(/, ([^,]*)$/, ", and $1");
-      const text = over
-        ? `${names(inn)} made the playoffs` + (byes.length ? `, and ${names(byes)} ${byes.length === 1 ? "earns" : "earn"} a first-round bye.` : ".")
-        : `${names(inn)} ${inn.length === 1 ? "has" : "have"} clinched ${inn.length === 1 ? "a playoff spot" : "playoff spots"}`
-          + (byes.length ? `, and ${names(byes)} ${byes.length === 1 ? "has" : "have"} locked up a first-round bye.` : ".");
-      perLeague.push({ lg, s, wk, clinch: inn, field: over, imp: 150, text });
+      const text = `${names(inn)} ${inn.length === 1 ? "has" : "have"} clinched ${inn.length === 1 ? "a playoff spot" : "playoff spots"}`
+        + (byes.length ? `, and ${names(byes)} ${byes.length === 1 ? "has" : "have"} locked up a first-round bye.` : ".");
+      perLeague.push({ lg, s, wk, clinch: inn, imp: 150, text });
     }
   }
   // Biggest story first, across every league.
   return perLeague.sort((a, b) => b.imp - a.imp);
+}
+/* Playoff tracker on the hub: for every live season whose regular season is over, the bracket as it stands
+   (byes, wild card, semifinals, championship) and the teams that missed. Seeds use the league's tiebreakers.
+   In a dynasty league the teams that missed pick first in next year's draft, in order of max points (the
+   lowest picks first), so each gets its draft slot. */
+// Every league reseeds for the semifinals: the 1 seed plays the lowest seed left, the 2 seed the other.
+function playoffTracker() {
+  const panels = [];
+  for (const lg of D.leagues) {
+    const s = latestSeason(lg);
+    if (!s || s.status !== "in-progress" || (lg.playoffTeams || 6) !== 6) continue;
+    const reg = regularGames(s);
+    if (!reg.length || reg.some(g => !isPlayed(g))) continue;
+    const t = tableFrom(reg), seeds = t.order, seedOf = id => seeds.indexOf(id) + 1;
+    const w0 = Math.max(...reg.map(g => g.week)) + 1, po = s.games.filter(g => g.week >= w0 && g.home && g.away);
+    const same = (g, a, b) => (g.home === a && g.away === b) || (g.home === b && g.away === a);
+    const match = (a, b, wk, pa, pb) => {
+      const g = a && b ? po.find(x => x.week === wk && same(x, a, b)) : null, done = !!g && isPlayed(g);
+      return { a, b, wk, pa, pb, sa: done ? (g.home === a ? g.homeScore : g.awayScore) : null, sb: done ? (g.home === a ? g.awayScore : g.homeScore) : null, w: done ? winnerOf(g) : null };
+    };
+    // The team a seed actually played in a week, if that game is in the sheet (so a reseed is always shown right).
+    const opp = (id, wk) => { const g = po.find(x => x.week === wk && isPlayoffRound(x.round) && (x.home === id || x.away === id)); return g ? (g.home === id ? g.away : g.home) : null; };
+    const [S1, S2, S3, S4, S5, S6] = seeds;
+    const wc = [match(S3, S6, w0), match(S4, S5, w0)];
+    const left = wc.every(m => m.w) ? wc.map(m => m.w).sort((x, y) => seedOf(y) - seedOf(x)) : [null, null];
+    const sf = [match(S1, opp(S1, w0 + 1) || left[0], w0 + 1, "", "Lowest seed left"), match(S2, opp(S2, w0 + 1) || left[1], w0 + 1, "", "Highest seed left")];
+    const fin = match(sf[0].w, sf[1].w, w0 + 2, "Semifinal winner", "Semifinal winner");
+    const champ = fin.w;
+    const stage = champ ? "Champion crowned" : sf.every(m => m.w) ? `Championship · Week ${w0 + 2}` : wc.every(m => m.w) ? `Semifinals · Week ${w0 + 1}` : `Wild card · Week ${w0}`;
+    const out = new Set([...wc, ...sf, fin].filter(m => m.w).map(m => m.w === m.a ? m.b : m.a));
+
+    const team = (id, sc, m, ph) => {
+      const cls = !id ? "tbd" : m.w ? (m.w === id ? "win" : "lose") : "";
+      return `<div class="pt-team ${cls}"><span class="pt-seed">${id ? seedOf(id) : ""}</span>${id ? av(id) : `<span class="av tbd">?</span>`}
+        <span class="nm">${id ? esc(teamName(s, id)) : esc(ph || "TBD")}</span><span class="pt-rec">${id ? rec(t.rec[id].w, t.rec[id].l, t.rec[id].t) : ""}</span><span class="sc num">${id && sc != null ? pts(sc) : ""}</span></div>`;
+    };
+    const card = m => `<div class="pt-match ${m.w ? "done" : m.a && m.b ? "set" : ""}">${team(m.a, m.sa, m, m.pa)}<span class="pt-vs">vs</span>${team(m.b, m.sb, m, m.pb)}</div>`;
+    const round = (title, wk, body, now) => `<div class="pt-round${now ? " now" : ""}"><div class="pt-rh"><span>${title}</span><span class="num">Week ${wk}</span></div>${body}</div>`;
+    const bye = id => `<div class="pt-bye ${out.has(id) ? "lose" : ""}"><span class="pt-seed">${seedOf(id)}</span>${av(id)}<span class="nm">${esc(teamName(s, id))}</span><span class="pt-rec">${rec(t.rec[id].w, t.rec[id].l, t.rec[id].t)}</span><span class="tag">Bye</span></div>`;
+
+    // Teams that missed: in a dynasty league, by draft slot (lowest max points first); otherwise by standings.
+    const missed = seeds.slice(6).map(id => ({ id, max: s.standings.find(r => r.id === id)?.maxPts }));
+    const slots = lg.type === "Dynasty" && missed.every(x => x.max != null);
+    if (slots) missed.sort((x, y) => x.max - y.max);
+    const missedHtml = missed.map((x, i) => `<li${slots ? ` title="Max points ${pts(x.max)}"` : ""}>${av(x.id)}<span class="nm">${esc(teamName(s, x.id))}</span>
+      <span class="pt-rec">${rec(t.rec[x.id].w, t.rec[x.id].l, t.rec[x.id].t)}</span>${slots ? `<span class="pt-slot">(Draft slot #${i + 1})</span>` : ""}</li>`).join("");
+
+    const now = champ ? 3 : sf.every(m => m.w) ? 2 : wc.every(m => m.w) ? 1 : 0;
+    panels.push(`<article class="pt-lg" style="--c:${lg.color}">
+      <a class="pt-top" ${go(`${lg.id}/${s.year}`)}><span class="pt-ico">${LOGOS[LOGO_FOR[lg.id] || "football"]}</span><span class="pt-name">${esc(lg.name)}</span><span class="pt-stage">${esc(stage)}</span></a>
+      ${champ ? `<div class="pt-champ">${trophy("pt-tro", "gold")}${av(champ, "lg")}<span class="nm">${esc(teamName(s, champ))}</span><span class="muted">${s.year} champion</span></div>` : ""}
+      <div class="pt-round"><div class="pt-rh"><span>First-round bye</span><span class="num">Week ${w0}</span></div><div class="pt-byes">${bye(S1)}${bye(S2)}</div></div>
+      ${round("Wild card", w0, wc.map(card).join(""), now === 0)}
+      ${round("Semifinals", w0 + 1, sf.map(card).join(""), now === 1)}
+      ${round("Championship", w0 + 2, card(fin), now === 2)}
+      <div class="pt-out"><div class="pt-rh"><span>Missed the playoffs</span></div><ul>${missedHtml}</ul>${slots ? `<p class="pt-note">Draft slots go by max points, lowest picks first.</p>` : ""}</div>
+    </article>`);
+  }
+  if (!panels.length) return "";
+  return `<section class="ptrack" aria-label="Playoff tracker">
+    <div class="pt-head"><span class="live-dot">Playoff tracker</span><span class="muted">Top 6 make it · seeds 1 and 2 get a bye</span></div>
+    <div class="pt-grid">${panels.join("")}</div>
+  </section>`;
 }
 let tickerTimer = null;
 function startTicker(root) {
