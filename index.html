@@ -1808,11 +1808,16 @@ function board(a, as, b, bs, s) {
 /* Playoff bracket. Seeds come from the Standings tab's Seed column; results come from playoff games on
    the Games tab. Where a game isn't entered, whoever shows up in a later round (or as champion /
    runner-up) is treated as the winner, so old seasons fill in from just seeds and a champion.
-   6 teams: seeds 1 and 2 have a bye; 3 v 6 and 4 v 5; 1 meets the 4/5 winner, 2 meets the 3/6 winner. */
+   6 teams: seeds 1 and 2 have a bye; 3 v 6 and 4 v 5; then every league reseeds: 1 meets the lowest seed
+   left, 2 meets the other. A live season whose regular season is over is seeded with the league's tiebreakers. */
 function bracketView(lg, s) {
   const P = lg.playoffTeams || 6;
   const bySeed = {}, seedOf = {};
   s.standings.forEach(r => { if (r.seed) { bySeed[r.seed] = r.id; seedOf[r.id] = r.seed; } });
+  if (!Object.keys(bySeed).length && s.status === "in-progress") {
+    const reg = regularGames(s);
+    if (reg.length && reg.every(isPlayed)) tableFrom(reg).order.slice(0, P).forEach((id, i) => { bySeed[i + 1] = id; seedOf[id] = i + 1; });
+  }
   const seeded = Object.keys(bySeed).length > 0;
   const same = (g, a, b) => (g.home === a && g.away === b) || (g.home === b && g.away === a);
   const findGame = (a, b, re) => (a && b) ? (s.games.find(g => isPlayoffRound(g.round) && same(g, a, b) && re.test(g.round)) || s.games.find(g => isPlayoffRound(g.round) && same(g, a, b))) : null;
@@ -1837,11 +1842,11 @@ function bracketView(lg, s) {
   } else if (P === 4) {
     semis = [[1, 4], [2, 3]].map(([x, y]) => ({ ...play(bySeed[x], bySeed[y], RE_SEMI, finalists), pa: seedLabel(x), pb: seedLabel(y) }));
   } else {
-    first = [[4, 5], [3, 6]].map(([x, y]) => ({ ...play(bySeed[x], bySeed[y], RE_FIRST, semiTeams), pa: seedLabel(x), pb: seedLabel(y) }));
-    // A league that reseeds sends the 1 seed against the lowest seed left, so pair each bye with the team it actually played.
-    const g1 = bySeed[1] && s.games.find(g => isPlayoffRound(g.round) && RE_SEMI.test(g.round) && (g.home === bySeed[1] || g.away === bySeed[1]));
-    const reseeded = g1 && first[1].w && (g1.home === first[1].w || g1.away === first[1].w);
-    semis = (reseeded ? [[1, 1], [2, 0]] : [[1, 0], [2, 1]]).map(([top, i]) => ({ ...play(bySeed[top], first[i].w, RE_SEMI, finalists), pa: `Seed ${top} (bye)`, pb: `Winner ${first[i].pa.slice(5)}/${first[i].pb.slice(5)}` }));
+    first = [[3, 6], [4, 5]].map(([x, y]) => ({ ...play(bySeed[x], bySeed[y], RE_FIRST, semiTeams), pa: seedLabel(x), pb: seedLabel(y) }));
+    // Reseeded: the 1 seed gets the lowest seed left, the 2 seed the other. A semifinal on the Games tab always wins out.
+    const semiOpp = top => { const id = bySeed[top], g = id && s.games.find(g => isPlayoffRound(g.round) && RE_SEMI.test(g.round) && (g.home === id || g.away === id)); return g ? (g.home === id ? g.away : g.home) : null; };
+    const left = first.every(m => m.w) ? first.map(m => m.w).sort((x, y) => (seedOf[y] || 0) - (seedOf[x] || 0)) : [null, null];
+    semis = [[1, "Lowest seed left", left[0]], [2, "Highest seed left", left[1]]].map(([top, ph, fallback]) => ({ ...play(bySeed[top], semiOpp(top) || fallback, RE_SEMI, finalists), pa: `Seed ${top} (bye)`, pb: ph }));
   }
   let fa = semis[0].w, fb = semis[1].w;
   if (!fa && !fb && finalists.length === 2 && !seeded) { fa = s.champion; fb = s.runnerUp; }
