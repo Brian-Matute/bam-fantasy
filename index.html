@@ -1207,7 +1207,7 @@ function homeView() {
   const ticker = news.length ? `<section class="ticker" aria-label="This week's headlines" style="--c:${news[0].lg.color}">
       <div class="tk-head"><span class="live-dot">Headlines</span><span class="muted">${[...new Set(news.map(h => "Week " + h.wk))].join(" · ")}</span></div>
       <div class="tk-stage">${news.map((h, i) => `<a class="tk-item${i ? "" : " on"}" style="--c:${h.lg.color}" ${go(h.clinch ? `${h.lg.id}/${h.s.year}` : `${h.lg.id}/${h.s.year}/week-${h.wk}/${h.win}`)}>
-        <span class="tk-meta"><span class="lgtag" style="--c:${h.lg.color}">${esc(h.lg.short)}</span> ${h.clinch ? `<span class="badge-s gold">Clinched</span>` : `Week ${h.wk}`}${h.goty ? ` <span class="badge-s gold">${trophy("ico", "gold")}Game of the Year</span>` : ""}</span>
+        <span class="tk-meta"><span class="lgtag" style="--c:${h.lg.color}">${esc(h.lg.short)}</span> ${h.clinch ? `<span class="badge-s gold">${h.field ? "Playoff field set" : "Clinched"}</span>` : `Week ${h.wk}`}${h.goty ? ` <span class="badge-s gold">${trophy("ico", "gold")}Game of the Year</span>` : ""}</span>
         <span class="tk-faces${h.clinch ? " clinch" : ""}">${h.clinch ? h.clinch.map(id => av(id, "lg")).join("") : `${av(h.win, "lg")}<span class="tk-vs">def.</span>${av(h.lose, "lg")}`}</span>
         <p class="tk-text">${h.text}</p></a>`).join("")}</div>
       <div class="tk-dots">${news.map((h, i) => `<button type="button" data-tk="${i}" aria-label="Headline ${i + 1}" aria-pressed="${!i}" style="--c:${h.lg.color}"></button>`).join("")}</div>
@@ -1423,6 +1423,7 @@ function weekHeadlines() {
     const before = table(wk - 1), after = table(wk), po = lg.playoffTeams;
     const games = played.filter(g => g.week === wk);
     const scores = games.flatMap(g => [g.homeScore, g.awayScore]).sort((a, b) => b - a);
+    const odds = playoffOdds(lg, s), over = !!odds && !odds.left;
     const items = games.map(g => {
       const homeWon = g.homeScore >= g.awayScore;
       const [win, ws, lose, ls] = homeWon ? [g.home, g.homeScore, g.away, g.awayScore] : [g.away, g.awayScore, g.home, g.homeScore];
@@ -1438,8 +1439,8 @@ function weekHeadlines() {
         wa.rank === 1 && wb.rank !== 1 ? [100, "to take over 1st place"]
         : lb.rank === 1 && la.rank !== 1 ? [95, `, knocking ${Lo} out of 1st`]
         : lb.l === 0 && lb.w >= 2 ? [85, `, handing ${Lo} a first loss`]
-        : wa.rank <= po && wb.rank > po ? [75, "to climb into a playoff spot"]
-        : lb.rank <= po && la.rank > po ? [72, `, pushing ${Lo} out of a playoff spot`]
+        : wa.rank <= po && wb.rank > po ? [75, over ? "to grab the last playoff spot" : "to climb into a playoff spot"]
+        : lb.rank <= po && la.rank > po ? [72, over ? `, knocking ${Lo} out of the playoffs` : `, pushing ${Lo} out of a playoff spot`]
         : wa.rank === 1 ? [60, "to hold onto the 1 seed"]
         : wa.streak >= 3 ? [45 + wa.streak, `for a ${ordinal(wa.streak)} straight win`]
         : la.streak <= -3 ? [40 - la.streak, `, sending ${Lo} to a ${ordinal(-la.streak)} straight loss`]
@@ -1453,14 +1454,15 @@ function weekHeadlines() {
       return { lg, s, wk, win, lose, goty, imp: goty ? 1000 : imp + bonus, text: `${W} ${verb} ${Lo} ${score}${tail.startsWith(",") ? "" : " "}${tail}.` };
     });
     perLeague.push(...items);
-    // Who's clinched, Sleeper-style: locked in on wins alone, even losing out and losing every tiebreaker.
-    const odds = playoffOdds(lg, s);
+    // Who's clinched (with the tiebreakers, like Sleeper shows it), or once the regular season is over, the playoff field in seed order.
     const inn = odds ? odds.rows.filter(r => r.poIn).map(r => r.id) : [], byes = odds ? odds.rows.filter(r => r.byIn).map(r => r.id) : [];
     if (inn.length) {
       const names = ids => ids.map(id => `<b>${esc(teamName(s, id))}</b>`).join(ids.length > 2 ? ", " : " and ").replace(/, ([^,]*)$/, ", and $1");
-      const text = `${names(inn)} ${inn.length === 1 ? "has" : "have"} clinched ${inn.length === 1 ? "a playoff spot" : "playoff spots"}`
-        + (byes.length ? `, and ${names(byes)} ${byes.length === 1 ? "has" : "have"} locked up a first-round bye.` : ".");
-      perLeague.push({ lg, s, wk, clinch: inn, imp: 150, text });
+      const text = over
+        ? `${names(inn)} made the playoffs` + (byes.length ? `, and ${names(byes)} ${byes.length === 1 ? "earns" : "earn"} a first-round bye.` : ".")
+        : `${names(inn)} ${inn.length === 1 ? "has" : "have"} clinched ${inn.length === 1 ? "a playoff spot" : "playoff spots"}`
+          + (byes.length ? `, and ${names(byes)} ${byes.length === 1 ? "has" : "have"} locked up a first-round bye.` : ".");
+      perLeague.push({ lg, s, wk, clinch: inn, field: over, imp: 150, text });
     }
   }
   // Biggest story first, across every league.
